@@ -1,0 +1,6 @@
+{
+  "name": "Dr. Claire Lindholm, MD — Private Psychiatry",
+  "description": "Board-certified adult and integrative psychiatry in Back Bay, Boston. Comprehensive evaluations, psychotherapy, medication management, clinic location map, and appointment requests.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
