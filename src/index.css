@@ -16,11 +16,22 @@
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   html {
     font-family: var(--font-sans);
     background-color: var(--color-canvas);
     color: var(--color-ink);
-    scroll-padding-top: 5.5rem;
+    scroll-padding-top: 4.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      scroll-padding-top: 5.25rem;
+    }
   }
 
   h1,

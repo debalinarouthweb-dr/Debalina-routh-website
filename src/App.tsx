@@ -1,19 +1,28 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AboutSection } from './components/AboutSection';
-import { AppointmentSection } from './components/AppointmentSection';
-import { ApproachSection } from './components/ApproachSection';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BookingCtaSection } from './components/BookingCtaSection';
+import { ContactFormSection } from './components/ContactFormSection';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
-import { LocationSection } from './components/LocationSection';
+import { LocationsSection } from './components/LocationsSection';
 import { Navbar } from './components/Navbar';
 import { ServicesSection } from './components/ServicesSection';
-import { CLINICAL_SERVICES, NAV_SECTIONS } from './data/practiceData';
+import { TestimonialsSection } from './components/TestimonialsSection';
+import { WhatsAppButton } from './components/WhatsAppButton';
+import {
+  CLINICAL_SERVICES,
+  CLINIC_LOCATIONS,
+  NAV_SECTIONS,
+} from './data/practiceData';
 
 export default function App() {
-  const [activeSection, setActiveSection] = useState<string>('');
+  const [activeSection, setActiveSection] = useState<string>('profile');
   const [selectedServiceId, setSelectedServiceId] = useState<string>(
     CLINICAL_SERVICES[0].id
   );
+  const [selectedClinicId, setSelectedClinicId] = useState<string>(
+    CLINIC_LOCATIONS[0].id
+  );
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
 
   // Highlight active navigation link based on scroll position
   useEffect(() => {
@@ -25,25 +34,20 @@ export default function App() {
     if (elements.length === 0) return;
 
     const handleScroll = () => {
-      const scrollMarker = window.scrollY + 140;
-      if (window.scrollY < 260) {
-        setActiveSection('');
-        return;
-      }
+      const scrollMarker = window.scrollY + 150;
+      let current: string = sectionIds[0];
 
-      let current = sectionIds[0];
       for (const el of elements) {
         if (el.offsetTop <= scrollMarker) {
-          current = el.id as (typeof sectionIds)[number];
+          current = el.id;
         }
       }
 
-      // If scrolled near the bottom of the page, highlight Appointments
       if (
         window.innerHeight + window.scrollY >=
         document.documentElement.scrollHeight - 80
       ) {
-        current = 'appointments';
+        current = 'contact';
       }
 
       setActiveSection(current);
@@ -62,12 +66,27 @@ export default function App() {
     }
   }, []);
 
+  const scrollToContactForm = useCallback(() => {
+    scrollToSection('contact');
+    window.setTimeout(() => {
+      nameInputRef.current?.focus({ preventScroll: true });
+    }, 450);
+  }, [scrollToSection]);
+
   const handleSelectService = useCallback(
     (serviceId: string) => {
       setSelectedServiceId(serviceId);
-      scrollToSection('appointments');
+      scrollToContactForm();
     },
-    [scrollToSection]
+    [scrollToContactForm]
+  );
+
+  const handleBookAtClinic = useCallback(
+    (clinicId: string) => {
+      setSelectedClinicId(clinicId);
+      scrollToContactForm();
+    },
+    [scrollToContactForm]
   );
 
   return (
@@ -82,25 +101,46 @@ export default function App() {
       <Navbar
         activeSection={activeSection}
         onNavigate={scrollToSection}
-        onBookClick={() => scrollToSection('appointments')}
+        onBookClick={scrollToContactForm}
       />
 
       <main id="main-content">
+        {/* 1. Hero section with doctor's profile and CTA */}
         <HeroSection
-          onBookClick={() => scrollToSection('appointments')}
+          onBookClick={scrollToContactForm}
           onExploreServices={() => scrollToSection('services')}
         />
-        <AboutSection />
+
+        {/* 2. Services and treatments */}
         <ServicesSection onSelectService={handleSelectService} />
-        <ApproachSection />
-        <LocationSection />
-        <AppointmentSection
+
+        {/* 3. Grab-and-slide patient testimonials carousel */}
+        <TestimonialsSection />
+
+        {/* 4. Book appointment call-to-action band (not in navigation) */}
+        <BookingCtaSection onBookAppointment={scrollToContactForm} />
+
+        {/* 5. Separated Clinic Locations & Google Maps section */}
+        <LocationsSection
+          selectedClinicId={selectedClinicId}
+          onSelectClinic={setSelectedClinicId}
+          onBookAtClinic={handleBookAtClinic}
+        />
+
+        {/* 6. Separated Clinic-Aware Appointment & Contact Form directly under Locations */}
+        <ContactFormSection
+          selectedClinicId={selectedClinicId}
+          onSelectClinic={setSelectedClinicId}
           selectedServiceId={selectedServiceId}
           onServiceChange={setSelectedServiceId}
+          nameInputRef={nameInputRef}
         />
       </main>
 
       <Footer onNavigate={scrollToSection} />
+
+      {/* 7. Circular floating WhatsApp button in bottom-right corner */}
+      <WhatsAppButton />
     </div>
   );
 }
