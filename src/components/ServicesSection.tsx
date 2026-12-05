@@ -1,4 +1,10 @@
-import { useState } from 'react';
+import {
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import {
   CLINICAL_SERVICES,
@@ -12,11 +18,127 @@ interface ServicesSectionProps {
 
 export function ServicesSection({ onSelectService }: ServicesSectionProps) {
   const [activeCategory, setActiveCategory] = useState<ServiceCategory>('all');
+  const [isDragging, setIsDragging] = useState(false);
+  const [scrollEdges, setScrollEdges] = useState({
+    left: false,
+    right: false,
+    overflowing: false,
+  });
+
+  const filterTrackRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef({
+    isDown: false,
+    hasDragged: false,
+    startX: 0,
+    startScrollLeft: 0,
+  });
+  const suppressClickRef = useRef(false);
 
   const visibleServices =
     activeCategory === 'all'
       ? CLINICAL_SERVICES
-      : CLINICAL_SERVICES.filter((service) => service.category === activeCategory);
+      : CLINICAL_SERVICES.filter(
+          (service) => service.category === activeCategory
+        );
+
+  const syncScrollEdges = useCallback(() => {
+    const track = filterTrackRef.current;
+    if (!track) return;
+    const maxScroll = track.scrollWidth - track.clientWidth;
+    const overflowing = maxScroll > 2;
+    setScrollEdges({
+      left: overflowing && track.scrollLeft > 2,
+      right: overflowing && track.scrollLeft < maxScroll - 2,
+      overflowing,
+    });
+  }, []);
+
+  useEffect(() => {
+    syncScrollEdges();
+    const track = filterTrackRef.current;
+    if (!track) return;
+
+    const resizeObserver = new ResizeObserver(syncScrollEdges);
+    resizeObserver.observe(track);
+    window.addEventListener('resize', syncScrollEdges, { passive: true });
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', syncScrollEdges);
+    };
+  }, [syncScrollEdges]);
+
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    // Let native touch swipe handle touch screens; enable grab-and-drag on mouse/pen
+    if (event.pointerType === 'touch' || event.button !== 0) return;
+    const track = filterTrackRef.current;
+    if (!track) return;
+
+    dragStateRef.current = {
+      isDown: true,
+      hasDragged: false,
+      startX: event.clientX,
+      startScrollLeft: track.scrollLeft,
+    };
+    suppressClickRef.current = false;
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current.isDown) return;
+    const track = filterTrackRef.current;
+    if (!track) return;
+
+    const deltaX = event.clientX - dragStateRef.current.startX;
+    if (!dragStateRef.current.hasDragged && Math.abs(deltaX) > 4) {
+      dragStateRef.current.hasDragged = true;
+      setIsDragging(true);
+      if (!track.hasPointerCapture(event.pointerId)) {
+        track.setPointerCapture(event.pointerId);
+      }
+    }
+
+    if (dragStateRef.current.hasDragged) {
+      event.preventDefault();
+      track.scrollLeft = dragStateRef.current.startScrollLeft - deltaX * 1.15;
+      syncScrollEdges();
+    }
+  };
+
+  const handlePointerEnd = (event: PointerEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current.isDown) return;
+    const didDrag = dragStateRef.current.hasDragged;
+    dragStateRef.current.isDown = false;
+    dragStateRef.current.hasDragged = false;
+    setIsDragging(false);
+
+    const track = filterTrackRef.current;
+    if (track && track.hasPointerCapture(event.pointerId)) {
+      track.releasePointerCapture(event.pointerId);
+    }
+
+    if (didDrag) {
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 80);
+    }
+  };
+
+  const handleTabClick = (
+    categoryId: ServiceCategory,
+    buttonEl: HTMLButtonElement
+  ) => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    setActiveCategory(categoryId);
+    buttonEl.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'nearest',
+      block: 'nearest',
+    });
+  };
 
   return (
     <section
@@ -25,9 +147,9 @@ export function ServicesSection({ onSelectService }: ServicesSectionProps) {
       className="border-b border-[#E2E7E4] bg-[#F9FAF9]"
     >
       <div className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
-        {/* Section header and responsive horizontally scrollable category filter */}
+        {/* Section header and responsive grab-and-drag category filter */}
         <div className="flex flex-col justify-between gap-6 sm:gap-8 lg:flex-row lg:items-end">
-          <div className="max-w-xl">
+          <div className="min-w-0 max-w-xl shrink-0">
             <p className="text-[13px] font-medium text-[#1E4740]">
               Clinical Services
             </p>
@@ -39,32 +161,68 @@ export function ServicesSection({ onSelectService }: ServicesSectionProps) {
             </h2>
           </div>
 
-          {/* Interactive segmented filter bar (single-row swipeable on mobile) */}
-          <div className="w-full overflow-x-auto pb-1 sm:w-auto sm:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* Interactive grab-and-drag segmented filter bar */}
+          <div className="relative min-w-0 w-full max-w-full lg:max-w-[540px] xl:max-w-none xl:w-auto">
+            {/* Subtle edge fades indicating more options can be dragged into view */}
+            {scrollEdges.left && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-[1px] bottom-[1px] left-[1px] z-10 w-8 rounded-l-[5px] bg-gradient-to-r from-[#F2F4F2] via-[#F2F4F2]/85 to-transparent"
+              />
+            )}
+            {scrollEdges.right && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-[1px] right-[1px] bottom-[1px] z-10 w-10 rounded-r-[5px] bg-gradient-to-l from-[#F2F4F2] via-[#F2F4F2]/85 to-transparent"
+              />
+            )}
+
             <div
-              role="tablist"
-              aria-label="Filter clinical services by specialty"
-              className="inline-flex min-w-max items-center gap-1 rounded-md border border-[#E2E7E4] bg-[#F2F4F2] p-1"
+              ref={filterTrackRef}
+              onScroll={syncScrollEdges}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerEnd}
+              onPointerCancel={handlePointerEnd}
+              data-lenis-prevent
+              className={`w-full overflow-x-auto rounded-md border border-[#E2E7E4] bg-[#F2F4F2] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden touch-pan-x ${
+                isDragging
+                  ? 'cursor-grabbing select-none'
+                  : scrollEdges.overflowing
+                    ? 'cursor-grab select-none'
+                    : ''
+              }`}
             >
-              {SERVICE_CATEGORIES.map((category) => {
-                const isSelected = activeCategory === category.id;
-                return (
-                  <button
-                    key={category.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => setActiveCategory(category.id)}
-                    className={`min-h-[40px] rounded-[4px] px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-150 whitespace-nowrap shrink-0 ${
-                      isSelected
-                        ? 'bg-[#FFFFFF] text-[#171C1A] shadow-[0_1px_2px_rgba(23,28,26,0.06)]'
-                        : 'text-[#53605B] hover:text-[#171C1A]'
-                    }`}
-                  >
-                    {category.label}
-                  </button>
-                );
-              })}
+              <div
+                role="tablist"
+                aria-label="Filter clinical services by specialty"
+                className="inline-flex min-w-max items-center gap-1"
+              >
+                {SERVICE_CATEGORIES.map((category) => {
+                  const isSelected = activeCategory === category.id;
+                  return (
+                    <button
+                      key={category.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      draggable={false}
+                      onClick={(e) =>
+                        handleTabClick(category.id, e.currentTarget)
+                      }
+                      className={`min-h-[40px] rounded-[4px] px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-150 whitespace-nowrap shrink-0 ${
+                        isDragging ? 'cursor-grabbing' : ''
+                      } ${
+                        isSelected
+                          ? 'bg-[#FFFFFF] text-[#171C1A] shadow-[0_1px_2px_rgba(23,28,26,0.06)]'
+                          : 'text-[#53605B] hover:text-[#171C1A]'
+                      }`}
+                    >
+                      {category.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
