@@ -1,4 +1,6 @@
-import { useState } from 'react';
+'use client';
+
+import { useEffect, useState } from 'react';
 import { ArrowLeft, Calendar, Download, Trash2 } from 'lucide-react';
 import {
   clearBookingHistory,
@@ -13,11 +15,22 @@ interface HistoryPageProps {
 }
 
 export function HistoryPage({ onBackHome }: HistoryPageProps) {
-  const [history, setHistory] = useState<StoredBooking[]>(() =>
-    getBookingHistory()
-  );
+  const [history, setHistory] = useState<StoredBooking[]>([]);
+  const [mounted, setMounted] = useState(false);
   const [showClearModal, setShowClearModal] = useState(false);
   const [confirmText, setConfirmText] = useState('');
+
+  useEffect(() => {
+    const sync = () => setHistory(getBookingHistory());
+    sync();
+    setMounted(true);
+    window.addEventListener('booking-history-updated', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('booking-history-updated', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
 
   const handleConfirmClear = () => {
     if (confirmText.trim() !== 'Delete') return;
@@ -67,7 +80,11 @@ export function HistoryPage({ onBackHome }: HistoryPageProps) {
           )}
         </div>
 
-        {history.length === 0 ? (
+        {!mounted ? (
+          <div className="mt-8 space-y-4">
+            <div className="h-32 animate-pulse rounded-sm border border-[#E2E7E4] bg-white" />
+          </div>
+        ) : history.length === 0 ? (
           <div className="mt-10 rounded-sm border border-[#E2E7E4] bg-white p-8 text-center">
             <p className="text-[15px] font-medium text-[#171C1A]">
               No appointment history found on this browser.
@@ -106,7 +123,7 @@ export function HistoryPage({ onBackHome }: HistoryPageProps) {
                   <button
                     type="button"
                     onClick={() => downloadReceiptPdf(item)}
-                    className="inline-flex min-h-[40px] items-center gap-2 rounded-md bg-[#1E4740] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#173832]"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-md bg-[#1E4740] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#173832] sm:w-auto"
                   >
                     <Download className="h-4 w-4" aria-hidden="true" />
                     Download Receipt (PDF)

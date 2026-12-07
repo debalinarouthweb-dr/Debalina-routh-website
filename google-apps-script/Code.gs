@@ -137,15 +137,15 @@ function doPost(e) {
 
       sheet.appendRow([
         new Date().toISOString(),
-        payload.bookingId || '',
-        payload.patientName || '',
-        payload.patientEmail || '',
-        payload.patientPhone || '',
-        payload.clinicName || '',
-        payload.serviceName || '',
-        payload.preferredDate || '',
-        payload.preferredTime || '',
-        payload.notes || '',
+        sanitizeCell(payload.bookingId || ''),
+        sanitizeCell(payload.patientName || ''),
+        sanitizeCell(payload.patientEmail || ''),
+        sanitizeCell(payload.patientPhone || ''),
+        sanitizeCell(payload.clinicName || ''),
+        sanitizeCell(payload.serviceName || ''),
+        sanitizeCell(payload.preferredDate || ''),
+        sanitizeCell(payload.preferredTime || ''),
+        sanitizeCell(payload.notes || ''),
         stepsStatusStr,
         errorMessageStr,
       ]);
@@ -227,6 +227,14 @@ function buildEventDates(dateStr, timeStr) {
     }
   }
   return { start: start, end: end };
+}
+
+function sanitizeCell(value) {
+  var str = String(value == null ? '' : value);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    return "'" + str;
+  }
+  return str;
 }
 
 function jsonResponse(obj) {

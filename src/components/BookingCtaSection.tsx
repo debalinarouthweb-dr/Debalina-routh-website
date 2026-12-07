@@ -1,3 +1,5 @@
+'use client';
+
 import { ArrowDown } from 'lucide-react';
 
 interface BookingCtaSectionProps {
@@ -27,9 +29,9 @@ export function BookingCtaSection({
             </h2>
             <p className="mt-3.5 max-w-[54ch] text-[14.5px] leading-[1.7] tracking-[0.01em] text-[#DCE8E4] sm:mt-4 sm:text-[15.5px]">
               Initial 60–90 minute evaluations are available in person across our
-              Indiranagar, Koramangala, and Jayanagar clinics or via confidential
-              telepsychiatry across India. Requests are answered within one
-              working day.
+              Salt Lake, Park Street, and Ballygunge clinics in West Bengal or
+              via confidential telepsychiatry across India. Requests are
+              answered within one working day.
             </p>
           </div>
 

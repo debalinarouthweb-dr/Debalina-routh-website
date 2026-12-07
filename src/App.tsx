@@ -1,3 +1,5 @@
+'use client';
+
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import { motion } from 'motion/react';
@@ -37,10 +39,16 @@ function SectionReveal({ children }: { children: ReactNode }) {
   );
 }
 
-export default function App() {
-  const [pathname, setPathname] = useState<string>(() =>
-    typeof window !== 'undefined' ? window.location.pathname : '/'
-  );
+export default function App({
+  initialPathname = '/',
+}: {
+  initialPathname?: string;
+}) {
+  const [pathname, setPathname] = useState<string>(initialPathname);
+
+  useEffect(() => {
+    setPathname(window.location.pathname);
+  }, []);
   const [activeSection, setActiveSection] = useState<string>('profile');
   const [selectedServiceId, setSelectedServiceId] = useState<string>(
     CLINICAL_SERVICES[0].id

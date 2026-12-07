@@ -8,3 +8,6 @@ coverage/
 !.env.example
 .dev.vars
 .wrangler/
+.next/
+.open-next/
+tsconfig.tsbuildinfo

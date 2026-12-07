@@ -1,3 +1,5 @@
+'use client';
+
 import { PRACTICE_INFO } from '../data/practiceData';
 
 export function WhatsAppButton() {

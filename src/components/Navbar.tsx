@@ -1,6 +1,8 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import { motion, useScroll, useSpring } from 'motion/react';
+import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import { NAV_SECTIONS, PRACTICE_INFO } from '../data/practiceData';
 import { getBookingHistory } from '../utils/bookingHistory';
 
@@ -20,10 +22,11 @@ export function Navbar({
   onOpenHistory,
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [hasHistory, setHasHistory] = useState(() => getBookingHistory().length > 0);
+  const [hasHistory, setHasHistory] = useState(false);
 
   useEffect(() => {
     const sync = () => setHasHistory(getBookingHistory().length > 0);
+    sync();
     window.addEventListener('booking-history-updated', sync);
     window.addEventListener('storage', sync);
     return () => {
@@ -31,6 +34,15 @@ export function Navbar({
       window.removeEventListener('storage', sync);
     };
   }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
 
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
@@ -50,7 +62,8 @@ export function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E2E7E4] bg-[#F9FAF9]/94 backdrop-blur-md">
+    <>
+      <header className="sticky top-0 z-40 border-b border-[#E2E7E4] bg-[#F9FAF9]/94 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6 lg:h-[72px] lg:gap-8 lg:px-8">
         {/* Zone 1: Brand wordmark with silky left-to-right underline hover */}
         <a
@@ -184,54 +197,96 @@ export function Navbar({
         style={{ scaleX: smoothProgress }}
         className="pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] origin-left bg-[#1E4740]"
       />
+      </header>
 
-      {/* Mobile & Tablet navigation drawer */}
-      {mobileMenuOpen && (
-        <div
-          data-lenis-prevent
-          className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-[#E2E7E4] bg-[#F9FAF9] px-4 py-4 sm:px-6 lg:hidden"
-        >
-          <nav
-            aria-label="Mobile navigation"
-            className="mx-auto flex max-w-[1200px] flex-col"
-          >
-            {NAV_SECTIONS.map((item) => {
-              const isActive = activeSection === item.id;
-              return (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleLinkClick(item.id);
-                  }}
-                  aria-current={isActive ? 'location' : undefined}
-                  className={`flex min-h-[48px] items-center justify-between border-b border-[#E2E7E4]/70 text-[15px] transition-colors duration-200 hover:text-[#1E4740] ${
-                    isActive
-                      ? 'font-semibold text-[#1E4740]'
-                      : 'font-medium text-[#53605B]'
-                  }`}
-                >
-                  <span
-                    className={`relative py-1 ${
-                      isActive ? 'border-b-2 border-[#1E4740]' : ''
+      {/* Mobile & Tablet navigation drawer (outside header so fixed backdrop covers full viewport) */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22 }}
+              onClick={() => setMobileMenuOpen(false)}
+              aria-hidden="true"
+              className="fixed inset-0 top-16 z-30 bg-black/30 backdrop-blur-[1px] lg:hidden"
+            />
+            <motion.div
+              initial={{ opacity: 0, y: -16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              data-lenis-prevent
+              className="fixed inset-x-0 top-16 z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-[#E2E7E4] bg-[#F9FAF9] px-4 py-4 shadow-lg sm:px-6 lg:hidden"
+            >
+              <nav
+                aria-label="Mobile navigation"
+                className="mx-auto flex max-w-[1200px] flex-col"
+              >
+                {NAV_SECTIONS.map((item) => {
+                  const isActive = activeSection === item.id;
+                  return (
+                    <a
+                      key={item.id}
+                      href={`#${item.id}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleLinkClick(item.id);
+                      }}
+                      aria-current={isActive ? 'location' : undefined}
+                      className={`flex min-h-[48px] items-center justify-between border-b border-[#E2E7E4]/70 text-[15px] transition-colors duration-200 hover:text-[#1E4740] ${
+                        isActive
+                          ? 'font-semibold text-[#1E4740]'
+                          : 'font-medium text-[#53605B]'
+                      }`}
+                    >
+                      <span
+                        className={`relative py-1 ${
+                          isActive ? 'border-b-2 border-[#1E4740]' : ''
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </a>
+                  );
+                })}
+                {hasHistory && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenHistory();
+                    }}
+                    className={`flex min-h-[48px] items-center justify-between border-b border-[#E2E7E4]/70 text-left text-[15px] transition-colors duration-200 hover:text-[#1E4740] ${
+                      activeSection === 'history'
+                        ? 'font-semibold text-[#1E4740]'
+                        : 'font-medium text-[#53605B]'
                     }`}
                   >
-                    {item.label}
-                  </span>
-                </a>
-              );
-            })}
-            <button
-              type="button"
-              onClick={handleCtaClick}
-              className="mt-4 inline-flex min-h-[46px] w-full items-center justify-center rounded-md bg-[#1E4740] px-5 py-2.5 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#163630] sm:hidden"
-            >
-              Book Appointment
-            </button>
-          </nav>
-        </div>
-      )}
-    </header>
+                    <span
+                      className={`relative py-1 ${
+                        activeSection === 'history'
+                          ? 'border-b-2 border-[#1E4740]'
+                          : ''
+                      }`}
+                    >
+                      History
+                    </span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleCtaClick}
+                  className="mt-4 inline-flex min-h-[46px] w-full items-center justify-center rounded-md bg-[#1E4740] px-5 py-2.5 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#163630] sm:hidden"
+                >
+                  Book Appointment
+                </button>
+              </nav>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

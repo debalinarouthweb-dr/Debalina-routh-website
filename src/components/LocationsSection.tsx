@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 import {
   APIProvider,
@@ -20,7 +22,13 @@ import {
   CLINIC_LOCATIONS,
   type ClinicLocation,
 } from '../data/practiceData';
-import { LeafletMultiClinicMap } from './LeafletMultiClinicMap';
+import dynamic from 'next/dynamic';
+
+const LeafletMultiClinicMap = dynamic(
+  () =>
+    import('./LeafletMultiClinicMap').then((mod) => mod.LeafletMultiClinicMap),
+  { ssr: false }
+);
 
 interface LocationsSectionProps {
   selectedClinicId: string;
@@ -272,9 +280,9 @@ function MultiClinicVectorFallback({
           letterSpacing="1.6"
           fontFamily="Plus Jakarta Sans, sans-serif"
         >
-          <text x="548" y="102">INDIRANAGAR · 100 FT RD</text>
-          <text x="455" y="425">KORAMANGALA · 4TH BLOCK</text>
-          <text x="120" y="468">JAYANAGAR · 4TH BLOCK</text>
+          <text x="548" y="102">SALT LAKE · SECTOR I</text>
+          <text x="455" y="425">PARK STREET · CENTRAL</text>
+          <text x="120" y="468">BALLYGUNGE · SOUTH</text>
         </g>
       </svg>
 
@@ -356,7 +364,7 @@ export function LocationsSection({
     CLINIC_LOCATIONS[0];
 
   const apiKey = (
-    import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY as string | undefined
   )?.trim();
   const hasValidApiKey =
     Boolean(apiKey) && apiKey !== 'MY_GOOGLE_MAPS_API_KEY';
@@ -397,7 +405,7 @@ export function LocationsSection({
               id="locations-heading"
               className="font-display mt-2.5 text-[clamp(1.85rem,4vw,2.75rem)] font-medium leading-[1.12] tracking-[-0.01em] text-[#171C1A] sm:mt-3"
             >
-              Three private clinics across Bengaluru.
+              Three private clinics across West Bengal.
             </h2>
           </div>
 

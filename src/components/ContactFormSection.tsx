@@ -1,3 +1,5 @@
+'use client';
+
 import {
   type FormEvent,
   type RefObject,
@@ -8,8 +10,10 @@ import {
 import {
   AlertCircle,
   Calendar,
+  Check,
   CheckCircle2,
   Clock,
+  Loader2,
   Mail,
   MapPin,
   Phone,
@@ -156,15 +160,21 @@ export function ContactFormSection({
       setSubmitProgress(0);
       return;
     }
-    setSubmitProgress(18);
-    const t1 = window.setTimeout(() => setSubmitProgress(48), 450);
-    const t2 = window.setTimeout(() => setSubmitProgress(76), 1100);
-    const t3 = window.setTimeout(() => setSubmitProgress(92), 2000);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
-    };
+    setSubmitProgress(2);
+    const interval = window.setInterval(() => {
+      setSubmitProgress((prev) => {
+        if (prev >= 94) return 94;
+        // Pace smoothly through 0->35 (slot check), 35->68 (booking saved), 68->94 (email & calendar)
+        const step =
+          prev < 35
+            ? 1.4
+            : prev < 68
+              ? 1.1
+              : Math.max(0.25, (94 - prev) * 0.035);
+        return Math.min(94, Math.round((prev + step) * 10) / 10);
+      });
+    }, 65);
+    return () => window.clearInterval(interval);
   }, [isSubmitting]);
 
   useEffect(() => {
@@ -298,6 +308,8 @@ export function ContactFormSection({
         bookedAt: new Date().toISOString(),
       });
 
+      setSubmitProgress(100);
+      await new Promise((resolve) => window.setTimeout(resolve, 350));
       setSubmitted(confirmedBooking);
     } catch {
       setSubmitFailed(true);
@@ -445,26 +457,26 @@ export function ContactFormSection({
           <div className="min-w-0 lg:col-span-8">
             <div className="rounded-sm border border-[#E2E7E4] bg-[#F9FAF9] p-5 sm:p-7 lg:p-10">
               {submitted ? (
-                <div role="status" aria-live="polite" className="space-y-6">
-                  <div className="flex items-start gap-3.5">
+                <div role="status" aria-live="polite" className="space-y-5 sm:space-y-6">
+                  <div className="flex items-start gap-3 sm:gap-3.5">
                     <CheckCircle2
-                      className="mt-0.5 h-6 w-6 shrink-0 text-[#1E4740]"
+                      className="mt-0.5 h-5 w-5 shrink-0 text-[#1E4740] sm:h-6 sm:w-6"
                       aria-hidden="true"
                     />
-                    <div>
-                      <p className="text-[13px] font-medium text-[#1E4740] tabular-nums">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[12.5px] font-medium text-[#1E4740] tabular-nums sm:text-[13px]">
                         Request Prepared · Reference {submitted.referenceCode}
                       </p>
-                      <h3 className="font-display mt-1 text-[28px] font-medium text-[#171C1A]">
+                      <h3 className="font-display mt-1 break-words text-[23px] font-medium leading-tight text-[#171C1A] sm:text-[28px]">
                         Thank you, {submitted.fullName}.
                       </h3>
-                      <p className="mt-2 text-[14.5px] leading-relaxed text-[#53605B]">
+                      <p className="mt-2 break-words text-[14px] leading-relaxed text-[#53605B] sm:text-[14.5px]">
                         Your appointment inquiry for{' '}
                         <span className="font-medium text-[#171C1A]">
                           {submitted.clinicName}
                         </span>{' '}
                         has been received. Expect a confidential response at{' '}
-                        <span className="font-medium text-[#171C1A]">
+                        <span className="break-all font-medium text-[#171C1A]">
                           {submitted.email}
                         </span>{' '}
                         within one business day.
@@ -472,14 +484,14 @@ export function ContactFormSection({
                     </div>
                   </div>
 
-                  <dl className="divide-y divide-[#E2E7E4] border-y border-[#E2E7E4] bg-[#FFFFFF] px-5 text-[14px]">
+                  <dl className="divide-y divide-[#E2E7E4] border-y border-[#E2E7E4] bg-[#FFFFFF] px-4 text-[13.5px] sm:px-5 sm:text-[14px]">
                     <div className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-3">
                       <dt className="text-[#6E7B76]">Clinic Location</dt>
-                      <dd className="sm:col-span-2">
+                      <dd className="min-w-0 sm:col-span-2">
                         <span className="block font-medium text-[#171C1A]">
                           {submitted.clinicName}
                         </span>
-                        <span className="block text-[12.5px] text-[#53605B]">
+                        <span className="block break-words text-[12.5px] text-[#53605B]">
                           {submitted.modality === 'in-person'
                             ? submitted.clinicAddress
                             : 'Telepsychiatry Video Consultation (Across India)'}
@@ -488,7 +500,7 @@ export function ContactFormSection({
                     </div>
                     <div className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-3">
                       <dt className="text-[#6E7B76]">Treatment Focus</dt>
-                      <dd className="font-medium text-[#171C1A] sm:col-span-2">
+                      <dd className="min-w-0 break-words font-medium text-[#171C1A] sm:col-span-2">
                         {submitted.serviceTitle}
                       </dd>
                     </div>
@@ -512,7 +524,7 @@ export function ContactFormSection({
                     </div>
                   </dl>
 
-                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <div className="grid grid-cols-1 gap-2.5 pt-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                     <a
                       href={buildGoogleCalendarUrl({
                         title: `Appointment: ${submitted.serviceTitle}`,
@@ -526,7 +538,7 @@ export function ContactFormSection({
                       })}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#1E4740] px-5 py-2.5 text-[13.5px] font-medium text-white transition-colors duration-150 hover:bg-[#173832] whitespace-nowrap"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-[#1E4740] px-5 py-2.5 text-[13.5px] font-medium text-white transition-colors duration-150 hover:bg-[#173832] sm:w-auto whitespace-nowrap"
                     >
                       Add to Google Calendar
                     </a>
@@ -544,21 +556,21 @@ export function ContactFormSection({
                           timeRange: submitted.preferredTimeRange,
                         })
                       }
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-[#1E4740] px-5 py-2.5 text-[13.5px] font-medium text-[#1E4740] transition-colors duration-150 hover:bg-[#1E4740] hover:text-white whitespace-nowrap"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md border border-[#1E4740] px-5 py-2.5 text-[13.5px] font-medium text-[#1E4740] transition-colors duration-150 hover:bg-[#1E4740] hover:text-white sm:w-auto whitespace-nowrap"
                     >
                       Download .ics
                     </button>
                     <button
                       type="button"
                       onClick={() => downloadReceiptPdf(submitted)}
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-[#1E4740] px-5 py-2.5 text-[13.5px] font-medium text-[#1E4740] transition-colors duration-150 hover:bg-[#1E4740] hover:text-white whitespace-nowrap"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md border border-[#1E4740] px-5 py-2.5 text-[13.5px] font-medium text-[#1E4740] transition-colors duration-150 hover:bg-[#1E4740] hover:text-white sm:w-auto whitespace-nowrap"
                     >
                       Download Receipt (PDF)
                     </button>
                     <button
                       type="button"
                       onClick={handleReset}
-                      className="inline-flex min-h-[44px] items-center justify-center px-3 py-2 text-[13.5px] font-medium text-[#53605B] transition-colors hover:text-[#171C1A] whitespace-nowrap"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center px-3 py-2 text-[13.5px] font-medium text-[#53605B] transition-colors hover:text-[#171C1A] sm:w-auto whitespace-nowrap"
                     >
                       Submit Another Inquiry
                     </button>
@@ -583,21 +595,21 @@ export function ContactFormSection({
                       </p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <div className="grid grid-cols-1 gap-2.5 pt-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                     <button
                       type="button"
                       onClick={() => setSubmitFailed(false)}
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-[#1E4740] px-5 py-2.5 text-[13.5px] font-medium text-[#1E4740] transition-colors duration-150 hover:bg-[#1E4740] hover:text-white whitespace-nowrap"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md border border-[#1E4740] px-5 py-2.5 text-[13.5px] font-medium text-[#1E4740] transition-colors duration-150 hover:bg-[#1E4740] hover:text-white sm:w-auto whitespace-nowrap"
                     >
                       Try Again
                     </button>
                     <a
-                      href={`https://wa.me/918041234567?text=${encodeURIComponent(
+                      href={`https://wa.me/${PRACTICE_INFO.phone.replace(/\D/g, '')}?text=${encodeURIComponent(
                         `Hello, I tried booking an appointment for ${activeClinic.name} on ${preferredDate} and would like assistance.`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#1E4740] px-5 py-2.5 text-[13.5px] font-medium text-white transition-colors duration-150 hover:bg-[#173832] whitespace-nowrap"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-[#1E4740] px-5 py-2.5 text-[13.5px] font-medium text-white transition-colors duration-150 hover:bg-[#173832] sm:w-auto whitespace-nowrap"
                     >
                       Contact us on WhatsApp
                     </a>
@@ -683,7 +695,7 @@ export function ContactFormSection({
                         id="contact-service"
                         value={selectedServiceId}
                         onChange={(e) => onServiceChange(e.target.value)}
-                        className="mt-2 block min-h-[44px] w-full rounded-sm border border-[#D4DCD8] bg-[#FFFFFF] px-3.5 py-2 text-[14px] text-[#171C1A] focus:border-[#1E4740]"
+                        className="mt-2 block min-h-[44px] w-full truncate rounded-sm border border-[#D4DCD8] bg-[#FFFFFF] px-3.5 py-2 pr-8 text-[14px] text-[#171C1A] focus:border-[#1E4740]"
                       >
                         {CLINICAL_SERVICES.map((service) => (
                           <option key={service.id} value={service.id}>
@@ -932,6 +944,96 @@ export function ContactFormSection({
                     </div>
                   </div>
 
+                  {slotTakenError && (
+                    <div
+                      role="alert"
+                      className="w-full rounded-sm border border-[#F2B8B5] bg-[#FEF3F2] px-4 py-3 text-[13.5px] text-[#B42318]"
+                    >
+                      {slotTakenError}
+                    </div>
+                  )}
+
+                  {isSubmitting && (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="w-full rounded-sm border border-[#E2E7E4] bg-[#FFFFFF] p-4 text-[13px] text-[#1E4740]"
+                    >
+                      <div className="flex items-center justify-between gap-2 font-medium">
+                        <span>
+                          {submitProgress < 35
+                            ? 'Checking slot availability…'
+                            : submitProgress < 68
+                              ? 'Reserving your appointment slot…'
+                              : submitProgress < 100
+                                ? 'Sending confirmation email & syncing calendar…'
+                                : 'Appointment confirmed!'}
+                        </span>
+                        <span className="shrink-0 tabular-nums text-[12px] text-[#53605B]">
+                          {Math.round(submitProgress)}%
+                        </span>
+                      </div>
+                      <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#E2E7E4]">
+                        <div
+                          className="h-full rounded-full bg-[#1E4740] transition-[width] duration-100 ease-linear"
+                          style={{ width: `${submitProgress}%` }}
+                        />
+                      </div>
+                      <ul className="mt-3 grid grid-cols-1 gap-2 text-[12.5px] sm:grid-cols-3">
+                        <li
+                          className={`flex items-center gap-1.5 ${
+                            submitProgress >= 35
+                              ? 'font-medium text-[#1E4740]'
+                              : 'font-medium text-[#171C1A]'
+                          }`}
+                        >
+                          {submitProgress >= 35 ? (
+                            <Check className="h-3.5 w-3.5 shrink-0 text-[#1E4740]" aria-hidden="true" />
+                          ) : (
+                            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#1E4740]" aria-hidden="true" />
+                          )}
+                          <span>Slot check</span>
+                        </li>
+                        <li
+                          className={`flex items-center gap-1.5 ${
+                            submitProgress >= 68
+                              ? 'font-medium text-[#1E4740]'
+                              : submitProgress >= 35
+                                ? 'font-medium text-[#171C1A]'
+                                : 'text-[#6E7B76]'
+                          }`}
+                        >
+                          {submitProgress >= 68 ? (
+                            <Check className="h-3.5 w-3.5 shrink-0 text-[#1E4740]" aria-hidden="true" />
+                          ) : submitProgress >= 35 ? (
+                            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#1E4740]" aria-hidden="true" />
+                          ) : (
+                            <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#B9C7C1]" aria-hidden="true" />
+                          )}
+                          <span>Booking saved</span>
+                        </li>
+                        <li
+                          className={`flex items-center gap-1.5 ${
+                            submitProgress >= 100
+                              ? 'font-medium text-[#1E4740]'
+                              : submitProgress >= 68
+                                ? 'font-medium text-[#171C1A]'
+                                : 'text-[#6E7B76]'
+                          }`}
+                        >
+                          {submitProgress >= 100 ? (
+                            <Check className="h-3.5 w-3.5 shrink-0 text-[#1E4740]" aria-hidden="true" />
+                          ) : submitProgress >= 68 ? (
+                            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#1E4740]" aria-hidden="true" />
+                          ) : (
+                            <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#B9C7C1]" aria-hidden="true" />
+                          )}
+                          <span>Email &amp; calendar</span>
+                        </li>
+                      </ul>
+                    </div>
+                  )}
+
                   <div className="flex flex-col items-start justify-between gap-4 border-t border-[#E2E7E4] pt-6 sm:flex-row sm:items-center">
                     <p className="text-[12.5px] text-[#6E7B76]">
                       Booking for{' '}
@@ -940,40 +1042,6 @@ export function ContactFormSection({
                       </span>{' '}
                       ({activeClinic.scheduleSummary}).
                     </p>
-                    {slotTakenError && (
-                      <div
-                        role="alert"
-                        className="w-full rounded-sm border border-[#F2B8B5] bg-[#FEF3F2] px-4 py-3 text-[13.5px] text-[#B42318]"
-                      >
-                        {slotTakenError}
-                      </div>
-                    )}
-                    {isSubmitting && (
-                      <div
-                        role="status"
-                        aria-live="polite"
-                        className="w-full rounded-sm border border-[#E2E7E4] bg-[#FFFFFF] px-4 py-3 text-[13px] text-[#1E4740]"
-                      >
-                        <div className="flex items-center justify-between font-medium">
-                          <span>
-                            {submitProgress < 40
-                              ? 'Checking slot availability…'
-                              : submitProgress < 70
-                                ? 'Saving your appointment…'
-                                : 'Sending confirmation email & updating calendar…'}
-                          </span>
-                          <span className="tabular-nums text-[12px] text-[#53605B]">
-                            {submitProgress}%
-                          </span>
-                        </div>
-                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E7E4]">
-                          <div
-                            className="h-full rounded-full bg-[#1E4740] transition-all duration-500 ease-out"
-                            style={{ width: `${submitProgress}%` }}
-                          />
-                        </div>
-                      </div>
-                    )}
                     <button
                       type="submit"
                       disabled={isSubmitting}

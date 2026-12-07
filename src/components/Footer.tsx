@@ -1,3 +1,5 @@
+'use client';
+
 import {
   LEGAL_DOCUMENTS,
   type LegalRoutePath,
@@ -233,7 +235,7 @@ export function Footer({
             reserved.
           </p>
           <p>
-            NMC &amp; Karnataka Medical Council Registered · Adult Psychiatry,
+            NMC &amp; West Bengal Medical Council Registered · Adult Psychiatry,
             India
           </p>
         </div>

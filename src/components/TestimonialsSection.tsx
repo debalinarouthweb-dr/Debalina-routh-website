@@ -1,3 +1,5 @@
+'use client';
+
 import { type PointerEvent, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
@@ -230,12 +232,12 @@ export function TestimonialsSection() {
             src={PRACTICE_IMAGES.waitingLounge}
             alt="Quiet travertine and oak private waiting lounge with soft natural courtyard light"
             fallbackTitle="Private Practice Sanctuary"
-            fallbackSubtitle="Calm, sound-insulated suites across Bengaluru"
+            fallbackSubtitle="Calm, sound-insulated suites across West Bengal"
             className="aspect-[16/10] max-h-[260px] w-full rounded-sm border border-[#E2E7E4] sm:aspect-[16/9] sm:max-h-[340px] lg:max-h-[380px]"
           />
           <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#6E7B76]">
             <span>Sound-insulated private suites designed for discretion and calm</span>
-            <span>Indiranagar · Koramangala · Jayanagar, Bengaluru</span>
+            <span>Salt Lake · Park Street · Ballygunge, West Bengal</span>
           </figcaption>
         </figure>
       </div>

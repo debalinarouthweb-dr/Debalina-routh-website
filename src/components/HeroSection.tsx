@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import {
@@ -42,10 +44,10 @@ export function HeroSection({
             </h1>
 
             <p className="mt-4 max-w-[52ch] text-[15px] leading-[1.68] text-[#4A5752] sm:mt-5 sm:text-[15.5px]">
-              Dr. Meera Deshmukh, MD (NIMHANS) is a consultant adult psychiatrist
+              Debalina Routh (MBBS, MD) is a consultant adult psychiatrist
               offering unhurried diagnostic evaluations, psychotherapy, and
-              evidence-based medication management across three Bengaluru clinics
-              and via telepsychiatry across India.
+              evidence-based medication management across three West Bengal
+              clinics and via telepsychiatry across India.
             </p>
 
             {/* Primary CTA positioned immediately beneath concise profile copy */}
@@ -75,7 +77,7 @@ export function HeroSection({
                 <span className="mx-2 text-[#A5B1AC]" aria-hidden="true">
                   ·
                 </span>
-                NIMHANS Bengaluru
+                West Bengal, India
                 <span className="mx-2 text-[#A5B1AC]" aria-hidden="true">
                   ·
                 </span>
@@ -107,16 +109,16 @@ export function HeroSection({
             <figure className="flex flex-col">
               <ResilientImage
                 src={PRACTICE_IMAGES.doctorPortrait}
-                alt="Portrait of Dr. Meera Deshmukh, MD, seated in her sunlit Bengaluru psychiatric consultation office"
-                fallbackTitle="Dr. Meera Deshmukh, MD"
-                fallbackSubtitle="Adult & Integrative Psychiatry · Bengaluru"
+                alt="Portrait of Debalina Routh seated in her sunlit West Bengal psychiatric consultation office"
+                fallbackTitle="Debalina Routh"
+                fallbackSubtitle="Adult & Integrative Psychiatry · West Bengal"
                 loading="eager"
                 className="aspect-[4/5] w-full max-h-[420px] rounded-sm border border-[#E2E7E4] sm:max-h-[460px] lg:max-h-[480px]"
                 imgClassName="object-top"
               />
               <figcaption className="mt-2.5 flex items-center justify-between gap-2 text-[12px] text-[#6E7B76]">
-                <span>Dr. Meera Deshmukh, MD</span>
-                <span className="text-right">Bengaluru Private Practice</span>
+                <span>Debalina Routh</span>
+                <span className="text-right">West Bengal Private Practice</span>
               </figcaption>
             </figure>
           </div>
@@ -133,14 +135,14 @@ export function HeroSection({
                 Education &amp; Clinical Background
               </p>
               <h2 className="font-display mt-2 text-[24px] font-medium leading-snug text-[#171C1A] sm:text-[28px]">
-                Training anchored at NIMHANS and clinical psychotherapy.
+                Training anchored in psychiatry and clinical psychotherapy.
               </h2>
               <figure className="mt-5 sm:mt-6">
                 <ResilientImage
                   src={PRACTICE_IMAGES.consultationRoom}
-                  alt="Quiet sunlit consultation office in Bengaluru with two oatmeal linen chairs"
+                  alt="Quiet sunlit consultation office in West Bengal with two oatmeal linen chairs"
                   fallbackTitle="Consultation Sanctuary"
-                  fallbackSubtitle="Indiranagar, Bengaluru"
+                  fallbackSubtitle="Kolkata, West Bengal"
                   className="aspect-[4/3] w-full rounded-sm border border-[#E2E7E4]"
                 />
               </figure>

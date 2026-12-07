@@ -1,3 +1,5 @@
+'use client';
+
 import { ArrowLeft } from 'lucide-react';
 import {
   LEGAL_DOCUMENTS,
@@ -113,7 +115,7 @@ export function LegalPage({
         {/* Clinic Contact Footer Note inside Document */}
         <div className="mt-10 rounded-sm border border-[#E2E7E4] bg-[#FFFFFF] p-5 sm:mt-12 sm:p-6">
           <p className="text-[13px] font-medium text-[#171C1A]">
-            Clinic Administration · Bengaluru, India
+            Clinic Administration · West Bengal, India
           </p>
           <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#53605B]">
             If you have questions regarding this document, please reach out at{' '}

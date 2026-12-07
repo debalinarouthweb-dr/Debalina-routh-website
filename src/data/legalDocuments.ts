@@ -39,7 +39,7 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
       },
       {
         heading: '4. Jurisdiction',
-        body: 'These Terms and Conditions are governed by the laws of India, with exclusive jurisdiction vested in the courts of Bengaluru, Karnataka.',
+        body: 'These Terms and Conditions are governed by the laws of India, with exclusive jurisdiction vested in the courts of Kolkata, West Bengal.',
       },
     ],
   },
@@ -49,12 +49,12 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
     linkLabel: 'Terms of Service',
     title: 'Terms of Service',
     subtitle:
-      'Clinical consultation guidelines for in-person clinic visits across Bengaluru and telepsychiatry sessions across India.',
+      'Clinical consultation guidelines for in-person clinic visits across West Bengal and telepsychiatry sessions across India.',
     updatedAt: 'Effective December 2026',
     sections: [
       {
         heading: '1. Clinical & Telepsychiatry Standards',
-        body: 'In-person consultations across our Indiranagar, Koramangala, and Jayanagar clinics and online telepsychiatry consultations across India are conducted in accordance with National Medical Commission (NMC) regulations and the Telemedicine Practice Guidelines of India.',
+        body: 'In-person consultations across our Salt Lake, Park Street, and Ballygunge clinics in West Bengal and online telepsychiatry consultations across India are conducted in accordance with National Medical Commission (NMC) regulations and the Telemedicine Practice Guidelines of India.',
       },
       {
         heading: '2. Prescriptions & Controlled Medications',

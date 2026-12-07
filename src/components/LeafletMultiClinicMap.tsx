@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -48,13 +50,39 @@ export function LeafletMultiClinicMap({
         fillOpacity: 0.95,
       }).addTo(map);
 
-      marker.bindPopup(
-        `<div style="font-family: system-ui, sans-serif; min-width: 180px;">
-          <strong style="color:#171C1A; font-size:13px;">${index + 1}. ${clinic.name}</strong><br/>
-          <span style="color:#53605B; font-size:12px;">${clinic.addressLine1}, ${clinic.addressLine2}</span><br/>
-          <a href="https://www.google.com/maps/search/?api=1&query=${clinic.coordinates.lat},${clinic.coordinates.lng}" target="_blank" rel="noopener noreferrer" style="color:#1E4740; font-size:12px; font-weight:600; display:inline-block; margin-top:4px;">Get Directions &rarr;</a>
-        </div>`
-      );
+      const popupEl = document.createElement('div');
+      popupEl.style.fontFamily = 'system-ui, sans-serif';
+      popupEl.style.minWidth = '180px';
+
+      const titleEl = document.createElement('strong');
+      titleEl.style.color = '#171C1A';
+      titleEl.style.fontSize = '13px';
+      titleEl.textContent = `${index + 1}. ${clinic.name}`;
+
+      const addrEl = document.createElement('span');
+      addrEl.style.color = '#53605B';
+      addrEl.style.fontSize = '12px';
+      addrEl.style.display = 'block';
+      addrEl.style.marginTop = '2px';
+      addrEl.textContent = `${clinic.addressLine1}, ${clinic.addressLine2}`;
+
+      const linkEl = document.createElement('a');
+      linkEl.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        `${clinic.coordinates.lat},${clinic.coordinates.lng}`
+      )}`;
+      linkEl.target = '_blank';
+      linkEl.rel = 'noopener noreferrer';
+      linkEl.style.color = '#1E4740';
+      linkEl.style.fontSize = '12px';
+      linkEl.style.fontWeight = '600';
+      linkEl.style.display = 'inline-block';
+      linkEl.style.marginTop = '4px';
+      linkEl.textContent = 'Get Directions →';
+
+      popupEl.appendChild(titleEl);
+      popupEl.appendChild(addrEl);
+      popupEl.appendChild(linkEl);
+      marker.bindPopup(popupEl);
 
       marker.on('click', () => {
         onSelectClinic(clinic.id);
