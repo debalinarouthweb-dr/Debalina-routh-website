@@ -5,6 +5,7 @@ import { BookingCtaSection } from './components/BookingCtaSection';
 import { ContactFormSection } from './components/ContactFormSection';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
+import { HistoryPage } from './components/HistoryPage';
 import { LegalPage } from './components/LegalPage';
 import { LocationsSection } from './components/LocationsSection';
 import { Navbar } from './components/Navbar';
@@ -56,6 +57,19 @@ export default function App() {
   const pendingSectionRef = useRef<string | null>(null);
 
   const activeLegalDoc = getLegalDocumentByPath(pathname);
+  const isHistoryPage = pathname === '/history';
+
+  const openHistoryPage = useCallback(() => {
+    window.history.pushState(null, '', '/history');
+    setPathname('/history');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const backToHome = useCallback(() => {
+    window.history.pushState(null, '', '/');
+    setPathname('/');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
 
   // Sync browser back/forward buttons with pathname state
   useEffect(() => {
@@ -260,7 +274,7 @@ export default function App() {
 
   const scrollToSection = useCallback(
     (sectionId: string) => {
-      if (activeLegalDoc) {
+      if (activeLegalDoc || isHistoryPage) {
         pendingSectionRef.current = sectionId;
         window.history.pushState({}, '', '/');
         setPathname('/');
@@ -269,17 +283,17 @@ export default function App() {
       }
       performScrollToSection(sectionId);
     },
-    [activeLegalDoc, jumpInstantToTop, performScrollToSection]
+    [activeLegalDoc, isHistoryPage, jumpInstantToTop, performScrollToSection]
   );
 
   const scrollToContactForm = useCallback(() => {
     scrollToSection('contact');
-    if (!activeLegalDoc) {
+    if (!activeLegalDoc && !isHistoryPage) {
       window.setTimeout(() => {
         nameInputRef.current?.focus({ preventScroll: true });
       }, 650);
     }
-  }, [activeLegalDoc, scrollToSection]);
+  }, [activeLegalDoc, isHistoryPage, scrollToSection]);
 
   const handleSelectService = useCallback(
     (serviceId: string) => {
@@ -307,14 +321,17 @@ export default function App() {
       </a>
 
       <Navbar
-        activeSection={activeSection}
+        activeSection={isHistoryPage ? 'history' : activeSection}
         onNavigate={scrollToSection}
         onScrollTop={navigateHome}
         onBookClick={scrollToContactForm}
+        onOpenHistory={openHistoryPage}
       />
 
       <main id="main-content">
-        {activeLegalDoc ? (
+        {isHistoryPage ? (
+          <HistoryPage onBackHome={backToHome} />
+        ) : activeLegalDoc ? (
           <LegalPage
             document={activeLegalDoc}
             onNavigateHome={navigateHome}
@@ -368,6 +385,7 @@ export default function App() {
 
       <Footer
         activeLegalPath={activeLegalDoc?.path ?? null}
+        onOpenHistory={openHistoryPage}
         onNavigate={scrollToSection}
         onOpenLegalPath={handleOpenLegalPath}
       />

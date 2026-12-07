@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { NAV_SECTIONS, PRACTICE_INFO } from '../data/practiceData';
+import { getBookingHistory } from '../utils/bookingHistory';
 
 interface NavbarProps {
   activeSection: string;
   onNavigate: (sectionId: string) => void;
   onScrollTop: () => void;
   onBookClick: () => void;
+  onOpenHistory: () => void;
 }
 
 export function Navbar({
@@ -15,8 +17,20 @@ export function Navbar({
   onNavigate,
   onScrollTop,
   onBookClick,
+  onOpenHistory,
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [hasHistory, setHasHistory] = useState(() => getBookingHistory().length > 0);
+
+  useEffect(() => {
+    const sync = () => setHasHistory(getBookingHistory().length > 0);
+    window.addEventListener('booking-history-updated', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('booking-history-updated', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
 
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
@@ -103,6 +117,33 @@ export function Navbar({
               </a>
             );
           })}
+          {hasHistory && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenHistory();
+              }}
+              className={`group relative inline-flex items-center justify-center py-2 text-[14px] transition-colors duration-300 ease-out whitespace-nowrap shrink-0 ${
+                activeSection === 'history'
+                  ? 'font-semibold text-[#1E4740]'
+                  : 'font-medium text-[#53605B] hover:text-[#1E4740]'
+              }`}
+            >
+              <span className="relative z-10">History</span>
+              {activeSection === 'history' && (
+                <motion.span
+                  layoutId="nav-active-underline"
+                  aria-hidden="true"
+                  transition={{
+                    duration: 0.38,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="absolute inset-x-0 bottom-0.5 h-[2px] rounded-full bg-[#1E4740]"
+                />
+              )}
+            </button>
+          )}
         </nav>
 
         {/* Zone 3: Primary CTA button with refined lift & sheen hover */}

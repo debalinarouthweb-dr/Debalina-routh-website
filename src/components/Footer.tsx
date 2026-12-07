@@ -8,12 +8,14 @@ interface FooterProps {
   activeLegalPath?: LegalRoutePath | null;
   onNavigate: (sectionId: string) => void;
   onOpenLegalPath: (path: LegalRoutePath) => void;
+  onOpenHistory: () => void;
 }
 
 export function Footer({
   activeLegalPath,
   onNavigate,
   onOpenLegalPath,
+  onOpenHistory,
 }: FooterProps) {
   return (
     <footer className="border-t border-[#E2E7E4] bg-[#F2F4F2]">
@@ -83,6 +85,19 @@ export function Footer({
                   </a>
                 </li>
               ))}
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenHistory}
+                  className="group relative inline-flex min-h-[30px] items-center py-0.5 text-[#3F4B46] transition-colors duration-300 ease-out hover:text-[#1E4740]"
+                >
+                  <span>Booking History</span>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0.5 h-[2px] origin-left scale-x-0 rounded-full bg-[#1E4740]/75 transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
+                  />
+                </button>
+              </li>
             </ul>
           </div>
 

@@ -14,6 +14,9 @@ import {
   MapPin,
   Phone,
 } from 'lucide-react';
+import { buildGoogleCalendarUrl, downloadIcsFile } from '../utils/calendar';
+import { saveBookingToHistory } from '../utils/bookingHistory';
+import { downloadReceiptPdf } from '../utils/receiptPdf';
 import {
   CLINICAL_SERVICES,
   CLINIC_LOCATIONS,
@@ -48,6 +51,8 @@ interface SubmittedRequest {
   serviceTitle: string;
   preferredDateLabel: string;
   timeSlotLabel: string;
+  preferredDateIso: string;
+  preferredTimeRange: string;
   notes: string;
 }
 
@@ -130,6 +135,10 @@ export function ContactFormSection({
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitted, setSubmitted] = useState<SubmittedRequest | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitProgress, setSubmitProgress] = useState(0);
+  const [submitFailed, setSubmitFailed] = useState(false);
+  const [slotTakenError, setSlotTakenError] = useState<string | null>(null);
 
   // Sync valid date and clinic-specific opening time slot whenever clinic changes
   useEffect(() => {
@@ -141,6 +150,22 @@ export function ContactFormSection({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeClinic.id]);
+
+  useEffect(() => {
+    if (!isSubmitting) {
+      setSubmitProgress(0);
+      return;
+    }
+    setSubmitProgress(18);
+    const t1 = window.setTimeout(() => setSubmitProgress(48), 450);
+    const t2 = window.setTimeout(() => setSubmitProgress(76), 1100);
+    const t3 = window.setTimeout(() => setSubmitProgress(92), 2000);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+    };
+  }, [isSubmitting]);
 
   useEffect(() => {
     if (submitted) {
@@ -182,7 +207,7 @@ export function ContactFormSection({
     }
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const validationErrors = validate();
     setErrors(validationErrors);
@@ -205,21 +230,80 @@ export function ContactFormSection({
           year: 'numeric',
         });
 
-    const referenceCode = `CL-${Math.floor(100000 + Math.random() * 900000)}`;
+    setIsSubmitting(true);
+    setSubmitFailed(false);
+    setSlotTakenError(null);
 
-    setSubmitted({
-      referenceCode,
-      fullName: fullName.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-      modality,
-      clinicName: activeClinic.name,
-      clinicAddress: `${activeClinic.addressLine1}, ${activeClinic.addressLine2}`,
-      serviceTitle: matchedService.title,
-      preferredDateLabel,
-      timeSlotLabel: `${matchedSlot.label} (${matchedSlot.range})`,
-      notes: notes.trim(),
-    });
+    try {
+      const response = await fetch('/api/book-appointment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          patientName: fullName.trim(),
+          patientEmail: email.trim(),
+          patientPhone: phone.trim(),
+          clinicId: activeClinic.id,
+          clinicName: activeClinic.name,
+          serviceId: matchedService.id,
+          serviceName: matchedService.title,
+          preferredDate,
+          preferredTime: `${matchedSlot.label} (${matchedSlot.range})`,
+          notes: notes.trim(),
+        }),
+      });
+
+      const data = (await response.json()) as {
+        ok?: boolean;
+        allFailed?: boolean;
+        slotTaken?: boolean;
+        error?: string;
+        bookingId?: string;
+      };
+
+      if (response.status === 409 || data.slotTaken) {
+        setSlotTakenError(
+          data.error ||
+            'This time slot is already booked. Please select another date or time slot.'
+        );
+        return;
+      }
+
+      if (!response.ok || data.allFailed || !data.ok) {
+        setSubmitFailed(true);
+        return;
+      }
+
+      const referenceCode = data.bookingId
+        ? data.bookingId.slice(0, 8).toUpperCase()
+        : `CL-${Math.floor(100000 + Math.random() * 900000)}`;
+
+      const confirmedBooking = {
+        referenceCode,
+        fullName: fullName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        modality,
+        clinicName: activeClinic.name,
+        clinicAddress: `${activeClinic.addressLine1}, ${activeClinic.addressLine2}`,
+        serviceTitle: matchedService.title,
+        preferredDateLabel,
+        preferredDateIso: preferredDate,
+        preferredTimeRange: matchedSlot.range,
+        timeSlotLabel: `${matchedSlot.label} (${matchedSlot.range})`,
+        notes: notes.trim(),
+      };
+
+      saveBookingToHistory({
+        ...confirmedBooking,
+        bookedAt: new Date().toISOString(),
+      });
+
+      setSubmitted(confirmedBooking);
+    } catch {
+      setSubmitFailed(true);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleReset = () => {
@@ -428,13 +512,48 @@ export function ContactFormSection({
                     </div>
                   </dl>
 
-                  <div className="flex flex-wrap items-center gap-4 pt-2">
+                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                    <a
+                      href={buildGoogleCalendarUrl({
+                        title: `Appointment: ${submitted.serviceTitle}`,
+                        description: `Booking Reference: ${submitted.referenceCode}\nClinic: ${submitted.clinicName}\nNotes: ${submitted.notes || 'None'}`,
+                        location:
+                          submitted.modality === 'in-person'
+                            ? submitted.clinicAddress
+                            : 'Telepsychiatry Video Consultation',
+                        dateIso: submitted.preferredDateIso,
+                        timeRange: submitted.preferredTimeRange,
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#1E4740] px-5 py-2.5 text-[13.5px] font-medium text-white transition-colors duration-150 hover:bg-[#173832] whitespace-nowrap"
+                    >
+                      Add to Google Calendar
+                    </a>
                     <button
                       type="button"
-                      onClick={() => setSubmitted(null)}
+                      onClick={() =>
+                        downloadIcsFile({
+                          title: `Appointment: ${submitted.serviceTitle}`,
+                          description: `Booking Reference: ${submitted.referenceCode}\nClinic: ${submitted.clinicName}\nNotes: ${submitted.notes || 'None'}`,
+                          location:
+                            submitted.modality === 'in-person'
+                              ? submitted.clinicAddress
+                              : 'Telepsychiatry Video Consultation',
+                          dateIso: submitted.preferredDateIso,
+                          timeRange: submitted.preferredTimeRange,
+                        })
+                      }
                       className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-[#1E4740] px-5 py-2.5 text-[13.5px] font-medium text-[#1E4740] transition-colors duration-150 hover:bg-[#1E4740] hover:text-white whitespace-nowrap"
                     >
-                      Edit Request
+                      Download .ics
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => downloadReceiptPdf(submitted)}
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-[#1E4740] px-5 py-2.5 text-[13.5px] font-medium text-[#1E4740] transition-colors duration-150 hover:bg-[#1E4740] hover:text-white whitespace-nowrap"
+                    >
+                      Download Receipt (PDF)
                     </button>
                     <button
                       type="button"
@@ -443,6 +562,45 @@ export function ContactFormSection({
                     >
                       Submit Another Inquiry
                     </button>
+                  </div>
+                </div>
+              ) : submitFailed ? (
+                <div role="alert" className="space-y-6">
+                  <div className="flex items-start gap-3.5">
+                    <AlertCircle
+                      className="mt-0.5 h-6 w-6 shrink-0 text-[#B42318]"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <p className="text-[13px] font-medium text-[#B42318]">
+                        Booking Unsuccessful
+                      </p>
+                      <h3 className="font-display mt-1 text-[26px] font-medium text-[#171C1A]">
+                        We couldn&apos;t complete your appointment.
+                      </h3>
+                      <p className="mt-2 text-[14.5px] leading-relaxed text-[#53605B]">
+                        Something went wrong while confirming your booking. Please try again or reach out to us directly on WhatsApp and we&apos;ll schedule your visit right away.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setSubmitFailed(false)}
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-[#1E4740] px-5 py-2.5 text-[13.5px] font-medium text-[#1E4740] transition-colors duration-150 hover:bg-[#1E4740] hover:text-white whitespace-nowrap"
+                    >
+                      Try Again
+                    </button>
+                    <a
+                      href={`https://wa.me/918041234567?text=${encodeURIComponent(
+                        `Hello, I tried booking an appointment for ${activeClinic.name} on ${preferredDate} and would like assistance.`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#1E4740] px-5 py-2.5 text-[13.5px] font-medium text-white transition-colors duration-150 hover:bg-[#173832] whitespace-nowrap"
+                    >
+                      Contact us on WhatsApp
+                    </a>
                   </div>
                 </div>
               ) : (
@@ -782,11 +940,46 @@ export function ContactFormSection({
                       </span>{' '}
                       ({activeClinic.scheduleSummary}).
                     </p>
+                    {slotTakenError && (
+                      <div
+                        role="alert"
+                        className="w-full rounded-sm border border-[#F2B8B5] bg-[#FEF3F2] px-4 py-3 text-[13.5px] text-[#B42318]"
+                      >
+                        {slotTakenError}
+                      </div>
+                    )}
+                    {isSubmitting && (
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="w-full rounded-sm border border-[#E2E7E4] bg-[#FFFFFF] px-4 py-3 text-[13px] text-[#1E4740]"
+                      >
+                        <div className="flex items-center justify-between font-medium">
+                          <span>
+                            {submitProgress < 40
+                              ? 'Checking slot availability…'
+                              : submitProgress < 70
+                                ? 'Saving your appointment…'
+                                : 'Sending confirmation email & updating calendar…'}
+                          </span>
+                          <span className="tabular-nums text-[12px] text-[#53605B]">
+                            {submitProgress}%
+                          </span>
+                        </div>
+                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E7E4]">
+                          <div
+                            className="h-full rounded-full bg-[#1E4740] transition-all duration-500 ease-out"
+                            style={{ width: `${submitProgress}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
                     <button
                       type="submit"
-                      className="inline-flex min-h-[46px] w-full items-center justify-center rounded-md bg-[#1E4740] px-7 py-2.5 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#163630] sm:w-auto whitespace-nowrap shrink-0"
+                      disabled={isSubmitting}
+                      className="inline-flex min-h-[46px] w-full items-center justify-center rounded-md bg-[#1E4740] px-7 py-2.5 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#163630] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto whitespace-nowrap shrink-0"
                     >
-                      Submit Appointment Request
+                      {isSubmitting ? 'Confirming Appointment…' : 'Submit Appointment Request'}
                     </button>
                   </div>
                 </form>

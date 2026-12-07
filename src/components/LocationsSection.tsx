@@ -20,6 +20,7 @@ import {
   CLINIC_LOCATIONS,
   type ClinicLocation,
 } from '../data/practiceData';
+import { LeafletMultiClinicMap } from './LeafletMultiClinicMap';
 
 interface LocationsSectionProps {
   selectedClinicId: string;
@@ -533,7 +534,7 @@ export function LocationsSection({
                 </div>
               </APIProvider>
             ) : (
-              <MultiClinicVectorFallback
+              <LeafletMultiClinicMap
                 selectedClinic={selectedClinic}
                 onSelectClinic={onSelectClinic}
               />
